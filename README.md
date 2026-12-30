@@ -40,6 +40,7 @@ flask --app app run --debug
 - Sites with no satellite reading now use a 14-day window too, instead of every report ever made.
 - The site page shows which reports count toward the score.
 - Reports dated in the future are rejected.
+- "Disagree" pins are drawn on top, so nearby sites no longer hide them on the map.
 - Tests now cover the exact window and threshold edges.
 
 #### Related Work
