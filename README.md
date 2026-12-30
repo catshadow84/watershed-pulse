@@ -1,6 +1,8 @@
 # Watershed Pulse
 
 #### Video Demo: https://youtu.be/5wCbT6i-QS8
+![Watershed Pulse home page: a map of five freshwater sites above a table of their satellite scores, community scores and status](docs/map.png)
+
 #### Description:
 
 Watershed Pulse is a Flask and SQLite web application built for the CS50x final project to monitor freshwater sites by comparing saved sample satellite fixtures against community shoreline reports using a transparent heuristic disagreement rule. Rather than presenting automated water-quality verdicts or replacing laboratory monitoring, the application surfaces where remote-sensing fixtures and local observations diverge so users can inspect the underlying records side by side.
