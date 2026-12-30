@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}Error {{ top }}{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <h1 class="display-4 fw-bold text-secondary">{{ top }}</h1>
+  <p class="lead mb-4">{{ bottom }}</p>
+  <a class="btn btn-primary" href="/">Back to Map</a>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "layout.html" %}
+{% block title %}Sites Map{% endblock %}
+{% block head %}
+<style>
+  #map {
+    height: 440px;
+    border-radius: 0.5rem;
+    background-color: #dcecf5;
+    background-image:
+      linear-gradient(to right, rgba(25, 55, 85, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(25, 55, 85, 0.08) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h1 class="h3 mb-0">Monitored Sites</h1>
+    <div class="small text-muted">
+      Heuristic comparison: &plusmn;14-day window, &ge;2 reports, &ge;30-point gap = Disagree
+    </div>
+  </div>
+  <div class="d-flex gap-2 small">
+    <span class="badge bg-danger">Disagree</span>
+    <span class="badge bg-success">Agree</span>
+    <span class="badge bg-secondary">No satellite</span>
+    <span class="badge bg-info text-dark">Too few reports</span>
+  </div>
+</div>
+
+<div id="map" class="mb-4 shadow-sm border"></div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Site</th>
+          <th>Status</th>
+          <th>Satellite</th>
+          <th>Community</th>
+          <th>Gap</th>
+          <th>Reports (Window)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sites %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ s.name }}</div>
+              <div class="small text-muted">{{ s.demo_note }}</div>
+            </td>
+            <td>
+              {% if s.status == "disagree" %}
+                <span class="badge bg-danger">{{ s.label }}</span>
+              {% elif s.status == "agree" %}
+                <span class="badge bg-success">{{ s.label }}</span>
+              {% elif s.status == "no_satellite" %}
+                <span class="badge bg-secondary">{{ s.label }}</span>
+              {% else %}
+                <span class="badge bg-info text-dark">{{ s.label }}</span>
+              {% endif %}
+            </td>
+            <td>{{ s.satellite_score if s.satellite_score is not none else "—" }}</td>
+            <td>{{ s.community_score if s.community_score is not none else "—" }}</td>
+            <td>{{ s.gap if s.gap is not none else "—" }}</td>
+            <td>{{ s.report_count }}</td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-primary" href="/site/{{ s.id }}">Inspect</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const sitesData = {{ sites | tojson }};
+  const map = L.map("map", { preferCanvas: true }).setView([35.0, 10.0], 2);
+
+  const colorMap = {
+    disagree: "#dc3545",
+    agree: "#198754",
+    no_satellite: "#6c757d",
+    insufficient: "#0dcaf0"
+  };
+
+  const bounds = [];
+  for (const s of sitesData) {
+    const color = colorMap[s.status] || "#0d6efd";
+    const marker = L.circleMarker([s.lat, s.lon], {
+      radius: 10,
+      color: "#ffffff",
+      weight: 2,
+      fillColor: color,
+      fillOpacity: 0.95
+    }).addTo(map);
+
+    const satText = s.satellite_score !== null ? s.satellite_score : "N/A";
+    const comText = s.community_score !== null ? s.community_score : "N/A";
+    marker.bindPopup(
+      `<strong>${s.name}</strong><br>` +
+      `Status: ${s.label}<br>` +
+      `Satellite: ${satText} | Community: ${comText}<br>` +
+      `<a href="/site/${s.id}">Open site details</a>`
+    );
+    bounds.push([s.lat, s.lon]);
+  }
+
+  if (bounds.length) {
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 5 });
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "layout.html" %}
+{% block title %}{{ site.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h1 class="h3 mb-0">{{ site.name }}</h1>
+    <div class="small text-muted">{{ site.demo_note }}</div>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="/">Back to Map</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-muted">Status</div>
+        <div class="fs-5 fw-semibold mt-1">
+          {% if result.status == "disagree" %}
+            <span class="badge bg-danger">{{ result.label }}</span>
+          {% elif result.status == "agree" %}
+            <span class="badge bg-success">{{ result.label }}</span>
+          {% elif result.status == "no_satellite" %}
+            <span class="badge bg-secondary">{{ result.label }}</span>
+          {% else %}
+            <span class="badge bg-info text-dark">{{ result.label }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-muted">Satellite Fixture</div>
+        <div class="fs-4 fw-bold">
+          {{ result.satellite_score if result.satellite_score is not none else "N/A" }}
+        </div>
+        {% if latest_reading %}
+          <div class="small text-muted">{{ latest_reading.reading_date }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-muted">Community Score</div>
+        <div class="fs-4 fw-bold">
+          {{ result.community_score if result.community_score is not none else "N/A" }}
+        </div>
+        <div class="small text-muted">{{ result.report_count }} report(s) in window</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-muted">Absolute Gap</div>
+        <div class="fs-4 fw-bold">
+          {{ result.gap if result.gap is not none else "N/A" }}
+        </div>
+        <div class="small text-muted">Threshold: &ge;30</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Submit Community Report</h2>
+        <form action="/site/{{ site.id }}/report" method="post">
+          <div class="mb-3">
+            <label class="form-label" for="observed_date">Observed Date</label>
+            <input
+              class="form-control"
+              id="observed_date"
+              name="observed_date"
+              type="date"
+              max="{{ today }}"
+              value="{{ latest_reading.reading_date if latest_reading else '2026-07-15' }}"
+              required
+            />
+          </div>
+          <div class="form-check mb-2">
+            <input class="form-check-input" id="green_water" name="green_water" type="checkbox" value="1" />
+            <label class="form-check-label" for="green_water">Green water (+40)</label>
+          </div>
+          <div class="form-check mb-2">
+            <input class="form-check-input" id="bad_smell" name="bad_smell" type="checkbox" value="1" />
+            <label class="form-check-label" for="bad_smell">Bad smell (+30)</label>
+          </div>
+          <div class="form-check mb-3">
+            <input class="form-check-input" id="dead_fish" name="dead_fish" type="checkbox" value="1" />
+            <label class="form-check-label" for="dead_fish">Dead fish (+30)</label>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="notes">Notes (optional)</label>
+            <textarea class="form-control" id="notes" name="notes" rows="2"></textarea>
+          </div>
+          <button class="btn btn-primary w-100" type="submit">Submit Report</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold">Reports</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Date</th>
+              <th>Observer</th>
+              <th>Signals</th>
+              <th>Notes</th>
+              <th>In score?</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in reports %}
+              <tr>
+                <td>{{ r.observed_date }}</td>
+                <td>{{ r.username }}</td>
+                <td>
+                  {% if r.green_water %}<span class="badge bg-success-subtle text-success-emphasis">Green</span>{% endif %}
+                  {% if r.bad_smell %}<span class="badge bg-warning-subtle text-warning-emphasis">Smell</span>{% endif %}
+                  {% if r.dead_fish %}<span class="badge bg-danger-subtle text-danger-emphasis">Fish</span>{% endif %}
+                  {% if not r.green_water and not r.bad_smell and not r.dead_fish %}
+                    <span class="text-muted">None</span>
+                  {% endif %}
+                </td>
+                <td>{{ r.notes }}</td>
+                <td>
+                  {% if r in result.window_reports %}Yes{% else %}<span class="text-muted">Outside window</span>{% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="5" class="text-center text-muted py-3">No reports yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
